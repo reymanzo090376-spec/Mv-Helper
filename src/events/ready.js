@@ -1,6 +1,7 @@
 import { Events } from "discord.js";
 import { logger, startupLog } from "../utils/logger.js";
 import config from "../config/application.js";
+import { registerGuildCommands } from "../handlers/loaders/commandLoader.js";
 import { reconcileReactionRoleMessages } from "../services/reactionRoleService.js";
 import { reconcileTicketPanels, reconcileVerificationPanels, reconcileReactionRolePanelHealth } from "../services/panelHealthService.js";
 import { reconcileLevelRoles } from "../services/leveling/levelRoleSyncService.js";
@@ -17,6 +18,10 @@ export default {
       startupLog(`Ready! Logged in as ${client.user.tag}`);
       startupLog(`Serving ${client.guilds.cache.size} guild(s)`);
       startupLog(`Loaded ${client.commands.size} commands`);
+
+      for (const guild of client.guilds.cache.values()) {
+        await registerGuildCommands(client, guild).catch((error) => logger.error(`Server command registration failed in ${guild.id}: ${error.message}`));
+      }
 
       if (client.config?.features?.music) {
         initRiffyAfterReady(client);

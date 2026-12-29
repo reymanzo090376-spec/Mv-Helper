@@ -1,5 +1,6 @@
 import { Events } from 'discord.js';
 import { logEvent, EVENT_TYPES } from '../services/loggingService.js';
+import { moderateMessage } from '../services/security/automod.js';
 import { logger } from '../utils/logger.js';
 import { formatLogLine } from '../utils/logging/logEmbeds.js';
 
@@ -11,6 +12,10 @@ export default {
 
   async execute(oldMessage, newMessage) {
     try {
+      if (newMessage.guild && !newMessage.partial && oldMessage.content !== newMessage.content) {
+        await moderateMessage(newMessage, { edited: true }).catch((error) => logger.error('AutoMod failed:', error));
+      }
+
       if (!newMessage.guild || newMessage.author?.bot) return;
 
       if (oldMessage.content === newMessage.content) return;

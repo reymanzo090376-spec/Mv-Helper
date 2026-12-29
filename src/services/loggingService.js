@@ -11,7 +11,7 @@ import {
   splitComparisonFields,
 } from '../utils/logging/logEmbeds.js';
 
-const LOG_DESTINATIONS = ['audit', 'applications', 'reports'];
+const LOG_DESTINATIONS = ['audit', 'applications', 'reports', 'moderation', 'messages', 'members', 'server', 'security'];
 
 const EVENT_TYPES = {
   MODERATION_BAN: 'moderation.ban',
@@ -60,6 +60,13 @@ const EVENT_TYPES = {
   APPLICATION_REVIEW: 'application.review',
 
   REPORT_FILE: 'report.file',
+
+  CHANNEL_CREATE: 'server.channelcreate',
+  CHANNEL_DELETE: 'server.channeldelete',
+  MEMBER_ROLES: 'member.roles',
+  AUTOMOD_ACTION: 'moderation.automod',
+  SECURITY_ALERT: 'security.alert',
+  STAFF_CHANGE: 'staff.change',
 };
 
 const EVENT_COLORS = {
@@ -145,7 +152,15 @@ const EVENT_ICONS = {
 const CATEGORY_DESTINATION = {
   application: 'applications',
   report: 'reports',
+  moderation: 'moderation',
+  staff: 'moderation',
+  message: 'messages',
+  member: 'members',
+  role: 'server',
+  server: 'server',
+  security: 'security',
 };
+const AUDIT_FALLBACK = new Set(['moderation', 'messages', 'members', 'server', 'security']);
 
 export function resolveLogChannel(config, destination) {
   const channels = config?.logging?.channels || {};
@@ -192,7 +207,8 @@ function getLogChannelForEvent(config, eventType, overrideChannelId = null) {
 
   const category = eventType?.split('.')[0];
   const destination = CATEGORY_DESTINATION[category] || 'audit';
-  return resolveLogChannel(config, destination);
+  return resolveLogChannel(config, destination)
+    ?? (AUDIT_FALLBACK.has(destination) ? resolveLogChannel(config, 'audit') : null);
 }
 
 export async function logEvent({

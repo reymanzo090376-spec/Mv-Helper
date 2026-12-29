@@ -1,4 +1,6 @@
 import { Events } from 'discord.js';
+import { moderateMessage } from '../services/security/automod.js';
+import { recordActivity, runTriggers } from '../services/security/automation.js';
 import { logger } from '../utils/logger.js';
 import { getLevelingConfig, getUserLevelData } from '../services/leveling/leveling.js';
 import { addXp } from '../services/leveling/xpSystem.js';
@@ -29,6 +31,15 @@ export default {
       if (message.author.bot || !message.guild) return;
 
       logger.debug(`Message received from ${message.author.tag}: ${message.content}`);
+
+      // A moderation failure must not stop commands and leveling.
+      const removed = await moderateMessage(message).catch((error) => {
+        logger.error('AutoMod failed:', error);
+        return false;
+      });
+      if (removed) return;
+      recordActivity(message);
+      await runTriggers(message).catch((error) => logger.warn(`Trigger failed: ${error.message}`));
 
       const countingProcessed = await handleCountingGame(message, client);
       if (countingProcessed) {
@@ -67,6 +78,9 @@ async function handlePrefixCommand(message, client) {
     const resolvedCommandName = resolveCommandAlias(commandName);
     logger.info(`Resolved command name: ${resolvedCommandName}`);
     const command = client.commands.get(resolvedCommandName);
+
+    // Server-scoped commands are slash only.
+    if (command?.guildScoped) return;
 
     if (!command) {
       logger.warn(`Command not found: ${resolvedCommandName}`);

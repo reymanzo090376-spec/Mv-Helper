@@ -7,6 +7,8 @@ import { logEvent, EVENT_TYPES } from '../services/loggingService.js';
 import { getServerCounters, updateCounter } from '../services/serverstatsService.js';
 import { setBirthday as dbSetBirthday } from '../utils/database.js';
 import { logger } from '../utils/logger.js';
+import { handleJoin } from '../services/security/raid.js';
+import { moderateNickname } from '../services/security/automod.js';
 
 export default {
   name: Events.GuildMemberAdd,
@@ -15,6 +17,14 @@ export default {
   async execute(member) {
     try {
         const { guild, user } = member;
+
+        // Raid and alt protection runs first: a removed or quarantined joiner gets no welcome or roles.
+        const held = await handleJoin(member).catch((error) => {
+            logger.error('Anti-raid check failed:', error);
+            return false;
+        });
+        if (held) return;
+        await moderateNickname(member).catch((error) => logger.warn(`Name check failed: ${error.message}`));
         
         const config = await getGuildConfig(member.client, guild.id);
         
