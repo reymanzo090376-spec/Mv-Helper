@@ -15,6 +15,11 @@ export const LoggingChannelsSchema = z
     audit: z.string().nullable().optional(),
     applications: z.string().nullable().optional(),
     reports: z.string().nullable().optional(),
+    moderation: z.string().nullable().optional(),
+    messages: z.string().nullable().optional(),
+    members: z.string().nullable().optional(),
+    server: z.string().nullable().optional(),
+    security: z.string().nullable().optional(),
   })
   .default({ audit: null, applications: null, reports: null });
 
@@ -151,6 +156,8 @@ function migrateLoggingConfig(raw = {}, legacy = {}) {
       audit: auditChannel,
       applications: applicationsChannel,
       reports: reportsChannel,
+      ...Object.fromEntries(['moderation', 'messages', 'members', 'server', 'security']
+        .map((name) => [name, base.channels?.[name] ?? null])),
     },
     ignore,
     enabledEvents: base.enabledEvents ?? {},

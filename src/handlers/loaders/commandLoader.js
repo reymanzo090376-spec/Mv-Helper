@@ -126,6 +126,7 @@ function collectCommandPayloads(client) {
     const registeredNames = new Set();
 
     for (const command of client.commands.values()) {
+        if (command.guildScoped) continue;
         if (!command.data || typeof command.data.toJSON !== 'function') {
             logger.warn(`Command missing data or toJSON method: ${command}`);
             continue;
@@ -297,4 +298,15 @@ export async function reloadCommand(client, commandName) {
         logger.error(`Error reloading command "${commandName}":`, error);
         return { success: false, message: `Error reloading command: ${error.message}` };
     }
+}
+
+/**
+ * Global slash commands are capped at 100 and the bot already uses 99, so commands marked
+ * `guildScoped` are registered per server, which has its own limit of 100.
+ */
+export async function registerGuildCommands(client, guild) {
+    const body = [...client.commands.values()].filter((c) => c.guildScoped).map((c) => c.data.toJSON());
+    validateCommands(body);
+    await client.rest.put(`/applications/${client.config.bot.clientId}/guilds/${guild.id}/commands`, { body });
+    logger.info(`Registered ${body.length} server commands in ${guild.id}`);
 }

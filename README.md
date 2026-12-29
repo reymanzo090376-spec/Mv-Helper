@@ -91,6 +91,17 @@ TitanBot offers a complete suite of tools for Discord server management and comm
 </tr>
 </table>
 
+## Protection, staff tools and dashboard
+
+1. Give the bot's role a high position, with View Audit Log, Manage Roles, Manage Channels, Manage Messages, Manage Nicknames, Manage Webhooks, Moderate Members, Kick and Ban.
+2. Run `/setup` as an administrator. It turns on auto-moderation and anti-raid and creates private log channels. Both are off until then.
+3. Tune with `/automod`, `/antiraid`, `/config`, `/setlogs`, `/setwelcome`, `/setautorole`, `/setmodrole` and `/setprefix`.
+4. For the web dashboard, set `DASHBOARD_PASSWORD` (8+ characters) and open `/dashboard` on the bot's domain.
+
+Other new commands: `/clearwarnings` `/slowmode` `/hide` `/unhide` `/mute` `/unmute` `/nickname` `/role` `/roleinfo` `/modlogs` `/history` `/lockdown` `/staff` `/activity` `/schedule` `/trigger` `/buttonrole` `/tickettools`. They are registered per server because the global command list is at Discord's limit of 100.
+
+Toxicity detection matches word patterns plus your blocked words; it is not an AI classifier. Anti-nuke stops the attacker but does not restore deleted channels or roles.
+
 <a name="quick-setup"></a>
 ## Quick Setup (Recommended for non-coders)
 

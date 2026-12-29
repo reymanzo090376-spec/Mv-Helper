@@ -1,4 +1,5 @@
 import { Events } from 'discord.js';
+import { registerGuildCommands } from '../handlers/loaders/commandLoader.js';
 import { logger } from '../utils/logger.js';
 import { getGuildConfig, setGuildConfig } from '../services/config/guildConfig.js';
 
@@ -15,6 +16,7 @@ export default {
 
       const config = await getGuildConfig(client, guild.id);
       await setGuildConfig(client, guild.id, config);
+      await registerGuildCommands(client, guild);
     } catch (error) {
       logger.error(`Error initializing guild ${guild?.id} on join:`, error);
     }

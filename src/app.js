@@ -1,10 +1,12 @@
-﻿import 'dotenv/config';
+import 'dotenv/config';
 import { Client, Collection, GatewayIntentBits } from 'discord.js';
 import { REST } from '@discordjs/rest';
 import express from 'express';
 import cron from 'node-cron';
 
 import config from './config/application.js';
+import { createDashboard } from './web/dashboard.js';
+import { runSchedules, flushActivity, closeIdleTickets } from './services/security/automation.js';
 import { initializeDatabase } from './utils/database.js';
 import { getGuildConfig } from './services/config/guildConfig.js';
 import { getServerCounters, saveServerCounters, updateCounter } from './services/serverstatsService.js';
@@ -115,6 +117,9 @@ class TitanBot extends Client {
     const maxPortRetryAttempts = Number(process.env.PORT_RETRY_ATTEMPTS || 5);
     const host = process.env.WEB_HOST || '0.0.0.0';
     const corsOrigin = this.config.api?.cors?.origin || '*';
+
+    // One proxy hop (Railway's edge), so req.ip and req.secure describe the visitor.
+    app.set('trust proxy', 1);
     
     app.use((req, res, next) => {
       const allowedOrigins = Array.isArray(corsOrigin) ? corsOrigin : [corsOrigin];
@@ -202,6 +207,8 @@ class TitanBot extends Client {
       });
     });
 
+    app.use('/dashboard', createDashboard(this));
+
     app.get('/', (req, res) => {
       res.status(200).json({ 
         message: 'TitanBot System Online',
@@ -250,6 +257,9 @@ class TitanBot extends Client {
   setupCronJobs() {
     cron.schedule('0 6 * * *', runSafeTask('birthday_check', () => checkBirthdays(this)));
     cron.schedule('* * * * *', runSafeTask('giveaway_check', () => checkGiveaways(this)));
+    cron.schedule('* * * * *', runSafeTask('scheduled_jobs', () => runSchedules(this)));
+    cron.schedule('* * * * *', runSafeTask('activity_flush', () => flushActivity()));
+    cron.schedule('*/10 * * * *', runSafeTask('ticket_autoclose', () => closeIdleTickets(this)));
     cron.schedule('*/15 * * * *', runSafeTask('counter_update', () => this.updateAllCounters()));
   }
 
@@ -340,6 +350,7 @@ class TitanBot extends Client {
       
       logger.info('Stopping cron jobs...');
       cron.getTasks().forEach(task => task.stop());
+      await flushActivity().catch((error) => logger.warn('Activity flush failed:', error.message));
       logger.info('✅ Cron jobs stopped');
 
       logger.info('Stopping music players...');

@@ -5,6 +5,9 @@
 export const CATEGORY_ICONS = {
   Birthday: '🎂',
   Community: '👥',
+  Config: '⚙️',
+  Security: '🔒',
+  Staff: '🧑‍💼',
   Core: 'ℹ️',
   Economy: '💰',
   Fun: '🎮',
